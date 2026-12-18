@@ -153,7 +153,26 @@ class TestPuzzle(unittest.TestCase):
             })
 
         path = puzzle.solve()
-        print(path)
         assert path is not None
         assert path[0] == (0, 0)
         assert path[-1] == (4, 5)
+
+    def test_solves_triangle_puzzle_with_breaks(self):
+        puzzle = Puzzle(3, 3)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((3, 4))
+        puzzle.triangles.update({(1, 1): 1})
+        puzzle.add_breaks((
+            {(0, 0), (1, 0)},
+            {(1, 0), (2, 0)},
+            {(3, 0), (3, 1)},
+            {(0, 1), (0, 2)},
+            {(2, 1), (3, 1)},
+            {(1, 2), (2, 2)},
+            {(2, 3), (3, 3)},
+            ))
+
+        path = puzzle.solve()
+        assert path is not None
+        assert path == ((0, 0), (0, 1), (1, 1), (1, 2), (1, 3), (2, 3), (2, 2),
+                        (3, 2), (3, 3), (3, 4))

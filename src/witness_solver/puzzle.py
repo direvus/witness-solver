@@ -80,7 +80,7 @@ class Puzzle:
         self.ends = set()
         self.triangles = dict()
         self.segregators = dict()
-        self.broken_paths = set()
+        self.breaks = set()
 
     def find_regions(self, path):
         """Group cells into regions separated by `path`."""
@@ -134,6 +134,10 @@ class Puzzle:
                 return False
         return True
 
+    def add_breaks(self, breaks):
+        for segment in breaks:
+            self.breaks.add(frozenset(segment))
+
     def get_path_options(self, path):
         last = path[-1]
         visited = set(path)
@@ -149,7 +153,7 @@ class Puzzle:
                 continue
 
             segment = frozenset({last, n})
-            if segment in self.broken_paths:
+            if segment in self.breaks:
                 continue
 
             candidate = tuple((*path, n))
