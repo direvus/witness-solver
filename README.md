@@ -9,7 +9,7 @@ automatically.
 
 ## Requirements
 
-* Python 3.10 - 3.12
+* Python 3.10 - 3.13
 * Standard library only -- no external packages required.
 
 ## Quick Start
