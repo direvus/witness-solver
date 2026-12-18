@@ -31,3 +31,7 @@ pip install -e .
 ## License
 
 MIT
+
+## AI Usage
+
+No

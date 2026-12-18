@@ -84,6 +84,7 @@ class Puzzle:
         self.ends = set()
         self.triangles = dict()
         self.segregators = dict()
+        self.hexagons = set()
         self.breaks = set()
 
     def find_regions(self, path, end):
@@ -193,6 +194,13 @@ class Puzzle:
                            if k in region}
                 if len(colours) > 1:
                     return False
+
+        if is_complete and self.hexagons:
+            # Hexagons can be located either on intersections, or along line
+            # segments.
+            unfilled = self.hexagons - (set(path) | segment_set)
+            if unfilled:
+                return False
         return True
 
     def add_breaks(self, breaks):
