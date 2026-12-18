@@ -3,10 +3,16 @@ from operator import add
 
 
 VECTORS = {
-        (0, 1),
-        (1, 0),
-        (0, -1),
-        (-1, 0),
+        'N': (0, 1),
+        'E': (1, 0),
+        'S': (0, -1),
+        'W': (-1, 0),
+        }
+BORDERS = {
+        'N': frozenset({(0, 1), (1, 1)}),
+        'E': frozenset({(1, 0), (1, 1)}),
+        'S': frozenset({(0, 0), (1, 0)}),
+        'W': frozenset({(0, 0), (0, 1)}),
         }
 
 
@@ -25,13 +31,11 @@ def get_path_segments(path):
 
 
 def get_border_segments(cell):
-    x, y = cell
-    return {
-            frozenset({(x, y), (x + 1, y)}),
-            frozenset({(x, y), (x, y + 1)}),
-            frozenset({(x, y + 1), (x + 1, y + 1)}),
-            frozenset({(x + 1, y), (x + 1, y + 1)}),
-            }
+    return {get_border(cell, v) for v in BORDERS.values()}
+
+
+def get_border(cell, vectors):
+    return frozenset({apply_vector(cell, v) for v in vectors})
 
 
 class PriorityQueue:
@@ -82,15 +86,65 @@ class Puzzle:
         self.segregators = dict()
         self.breaks = set()
 
-    def find_regions(self, path):
-        """Group cells into regions separated by `path`."""
-        raise NotImplementedError()
+    def find_regions(self, path, end):
+        """Group cells into regions separated by `path`.
 
-    def in_bounds(self, position):
+        The result is a set of regions, where each region is a frozenset of
+        cells.
+
+        Only closed regions are returned. Cells that are in the unclosed region
+        of an incomplete path are excluded.
+        """
+        result = set()
+        cells = {(x, y) for x in range(self.width) for y in range(self.height)}
+        path_segments = set(get_path_segments(path))
+        complete = path[-1] == end
+        while cells:
+            unclosed = False
+            cell = cells.pop()
+            queue = [cell]
+            region = {cell}
+            while queue:
+                cell = queue.pop()
+                for direction, vectors in BORDERS.items():
+                    border = get_border(cell, vectors)
+                    if not complete and end in border:
+                        unclosed = True
+                    if border in path_segments:
+                        continue
+                    neighbour = apply_vector(cell, VECTORS[direction])
+                    if neighbour not in cells:
+                        continue
+                    queue.append(neighbour)
+                    region.add(neighbour)
+                    cells.discard(neighbour)
+
+            if unclosed and not complete:
+                continue
+
+            result.add(frozenset(region))
+        return result
+
+    def is_position_valid(self, position):
         x, y = position
         return (x >= 0 and x <= self.width and y >= 0 and y <= self.height)
 
-    def is_valid(self, path):
+    def is_cell_valid(self, cell):
+        x, y = cell
+        return (x >= 0 and x < self.width and y >= 0 and y < self.height)
+
+    def is_region_valid(self, region):
+        """Check a closed region for validity.
+
+        `region` should be a set (although any iterable will do) of all the
+        cells contained by the region.
+
+        Return False if the region violates any of the puzzle rules, True
+        otherwise.
+        """
+        return True
+
+    def is_path_valid(self, path, end):
         """Check a path for validity.
 
         Return False if the path violates any of the rules in the puzzle, and
@@ -107,7 +161,7 @@ class Puzzle:
 
         visited = set()
         for p in path:
-            if p in visited or not (p in self.ends or self.in_bounds(p)):
+            if p in visited or not self.is_position_valid(p):
                 return False
             visited.add(p)
 
@@ -119,9 +173,7 @@ class Puzzle:
                 return False
             segment_set.add(segment)
 
-        #regions = self.find_regions(path)
-
-        is_complete = path[-1] in self.ends
+        is_complete = path[-1] == end
 
         for cell, required in self.triangles.items():
             borders = get_border_segments(cell)
@@ -129,23 +181,34 @@ class Puzzle:
 
             # If the path is complete, the number of borders must be exactly
             # equal to the number of triangles. If the path is incomplete, it
-            # is a violation to have more than the target number of borders.
+            # is a violation to have more than the target number of borders,
+            # but less than the target is permitted.
             if count > required or is_complete and count != required:
                 return False
+
+        regions = self.find_regions(path, end)
+        if regions and self.segregators:
+            for region in regions:
+                colours = {v for k, v in self.segregators.items()
+                           if k in region}
+                if len(colours) > 1:
+                    return False
         return True
 
     def add_breaks(self, breaks):
         for segment in breaks:
             self.breaks.add(frozenset(segment))
 
-    def get_path_options(self, path):
-        last = path[-1]
-        visited = set(path)
+    def get_path_options(self, path, end):
         result = set()
-        for v in VECTORS:
+        last = path[-1]
+        if last == end:
+            return result
+
+        visited = set(path)
+        for v in VECTORS.values():
             n = apply_vector(last, v)
-            # End nodes are exempt from grid bounds checking
-            if not (n in self.ends or self.in_bounds(n)):
+            if not self.is_position_valid(n):
                 continue
 
             if n in visited:
@@ -157,7 +220,7 @@ class Puzzle:
                 continue
 
             candidate = tuple((*path, n))
-            if self.is_valid(candidate):
+            if self.is_path_valid(candidate, end):
                 result.add(n)
         return result
 
@@ -169,9 +232,9 @@ class Puzzle:
 
         while queue:
             priority, path = queue.pop()
-            if path[-1] == end and self.is_valid(path):
+            if path[-1] == end and self.is_path_valid(path, end):
                 return path
-            options = self.get_path_options(path)
+            options = self.get_path_options(path, end)
             length = len(path) + 1
             for option in options:
                 new_path = tuple((*path, option))

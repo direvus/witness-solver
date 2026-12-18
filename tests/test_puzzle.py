@@ -1,18 +1,37 @@
 import unittest
 
-from witness_solver.puzzle import Puzzle
+from witness_solver.puzzle import (
+        Puzzle, get_border, get_border_segments, get_path_segments)
+
+
+class TestUtilities(unittest.TestCase):
+    def test_border(self):
+        assert get_border((0, 0), {(0, 1), (1, 1)}) == {(0, 1), (1, 1)}
+        assert get_border((2, 1), {(0, 1), (1, 1)}) == {(2, 2), (3, 2)}
+        assert get_border((2, 1), {(0, 0), (1, 0)}) == {(2, 1), (3, 1)}
+        assert get_border((2, 1), {(1, 0), (1, 1)}) == {(3, 1), (3, 2)}
+        assert get_border((2, 1), {(0, 0), (0, 1)}) == {(2, 1), (2, 2)}
+
+    def test_border_segments(self):
+        segments = get_border_segments((0, 0))
+        assert len(segments) == 4
+        assert frozenset({(0, 0), (0, 1)}) in segments
+        assert frozenset({(0, 0), (1, 0)}) in segments
+        assert frozenset({(1, 0), (1, 1)}) in segments
+        assert frozenset({(0, 1), (1, 1)}) in segments
 
 
 class TestPuzzle(unittest.TestCase):
     def test_path_options(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        end = (3, 3)
+        puzzle.ends.add(end)
 
-        options = puzzle.get_path_options([(0, 0)])
+        options = puzzle.get_path_options([(0, 0)], end)
         assert options == {(0, 1), (1, 0)}
 
-        options = puzzle.get_path_options([(0, 0), (0, 1), (1, 1)])
+        options = puzzle.get_path_options([(0, 0), (0, 1), (1, 1)], end)
         assert options == {(1, 0), (1, 2), (2, 1)}
 
         path = [
@@ -22,126 +41,173 @@ class TestPuzzle(unittest.TestCase):
                 (0, 3),
                 (1, 3),
                 (2, 3),
-                (3, 3),
                 ]
-        options = puzzle.get_path_options(path)
-        assert options == {(3, 4), (3, 2)}
+        options = puzzle.get_path_options(path, end)
+        assert options == {(3, 3), (2, 2)}
 
-    def test_is_valid_rejects_broken_path(self):
+    def test_is_path_valid_rejects_broken_path(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        end = (3, 2)
+        puzzle.ends.add(end)
 
         # Invalid path start position
-        assert not puzzle.is_valid([(1, 0)])
+        assert not puzzle.is_path_valid([(1, 0)], end)
 
         # Positions are not adjacent
-        assert not puzzle.is_valid([(0, 0), (1, 1)])
+        assert not puzzle.is_path_valid([(0, 0), (1, 1)], end)
 
         # Position repeats
-        assert not puzzle.is_valid([(0, 0), (0, 0)])
+        assert not puzzle.is_path_valid([(0, 0), (0, 0)], end)
 
         # Position repeats
-        assert not puzzle.is_valid([(0, 0), (0, 0)])
+        assert not puzzle.is_path_valid([(0, 0), (0, 0)], end)
 
         # Path self-intersects
-        assert not puzzle.is_valid([(0, 0), (0, 1), (1, 1), (1, 0), (0, 0)])
+        assert not puzzle.is_path_valid([
+            (0, 0), (0, 1), (1, 1), (1, 0), (0, 0)], end)
 
-    def test_is_valid_rejects_single_triangle_violation(self):
+    def test_is_path_valid_rejects_single_triangle_violation(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        end = (3, 3)
+        puzzle.ends.add(end)
         puzzle.triangles[(2, 0)] = 1
 
         # Path does not contact the triangle cell at all
-        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle cell at a corner, but not along any border
-        path = [(0, 0), (0, 1), (1, 1), (2, 1), (2, 2), (3, 2), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (1, 1), (2, 1), (2, 2), (3, 2), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle along two borders
-        path = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle along three borders
         path = [(0, 0), (0, 1), (1, 1), (2, 1), (2, 0), (3, 0), (3, 1), (3, 2),
-                (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+                (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Valid path: contacts the triangle on exactly one border
-        path = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (3, 3), (3, 4)]
-        assert puzzle.is_valid(path)
+        path = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (3, 3)]
+        assert puzzle.is_path_valid(path, end)
 
-    def test_is_valid_rejects_double_triangle_violation(self):
+    def test_is_path_valid_rejects_double_triangle_violation(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        end = (3, 3)
+        puzzle.ends.add(end)
         puzzle.triangles[(1, 1)] = 2
 
         # Path does not contact the triangle cell at all
-        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle cell at a corner, but not along any border
-        path = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle on one border
-        path = [(0, 0), (0, 1), (1, 1), (2, 1), (3, 1), (3, 2), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (1, 1), (2, 1), (3, 1), (3, 2), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle along three borders
         path = [(0, 0), (1, 0), (1, 1), (1, 2), (2, 2), (2, 1), (3, 1), (3, 2),
-                (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+                (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Valid path: contacts the triangle along two borders
-        path = [(0, 0), (0, 1), (1, 1), (1, 2), (2, 2), (2, 3), (3, 3), (3, 4)]
-        assert puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (1, 1), (1, 2), (2, 2), (2, 3), (3, 3)]
+        assert puzzle.is_path_valid(path, end)
 
-    def test_is_valid_rejects_triple_triangle_violation(self):
+    def test_is_path_valid_rejects_triple_triangle_violation(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        end = (3, 3)
+        puzzle.ends.add(end)
         puzzle.triangles[(1, 1)] = 3
 
         # Path does not contact the triangle cell at all
-        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle cell at a corner, but not along any border
-        path = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle on one border
-        path = [(0, 0), (0, 1), (1, 1), (2, 1), (3, 1), (3, 2), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (1, 1), (2, 1), (3, 1), (3, 2), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Path contacts the triangle along two borders
-        path = [(0, 0), (0, 1), (1, 1), (1, 2), (2, 2), (2, 3), (3, 3), (3, 4)]
-        assert not puzzle.is_valid(path)
+        path = [(0, 0), (0, 1), (1, 1), (1, 2), (2, 2), (2, 3), (3, 3)]
+        assert not puzzle.is_path_valid(path, end)
 
         # Valid path: contacts the triangle along exactly three borders
         path = [(0, 0), (1, 0), (1, 1), (1, 2), (2, 2), (2, 1), (3, 1), (3, 2),
-                (3, 3), (3, 4)]
-        assert puzzle.is_valid(path)
+                (3, 3)]
+        assert puzzle.is_path_valid(path, end)
+
+    def test_find_regions(self):
+        puzzle = Puzzle(3, 3)
+        puzzle.starts.add((0, 0))
+        end = (3, 3)
+        puzzle.ends.add(end)
+
+        # Single point path should return no closed regions
+        path = [(0, 0)]
+        assert len(puzzle.find_regions(path, end)) == 0
+
+        # One enclosed single-cell region on an otherwise incomplete path
+        path = [(0, 0), (0, 1), (1, 1), (1, 0)]
+        regions = puzzle.find_regions(path, end)
+        assert len(regions) == 1
+        assert regions == {frozenset({(0, 0)})}
+
+        # Two enclosed single-cell regions on an otherwise incomplete path
+        path = [(0, 0), (0, 1), (1, 1), (1, 0), (2, 0), (2, 1), (3, 1)]
+        regions = puzzle.find_regions(path, end)
+        assert len(regions) == 2
+        assert {(0, 0)} in regions
+        assert {(2, 0)} in regions
+
+        # Three separate regions on a completed path
+        path = [(0, 0), (0, 1), (1, 1), (1, 0), (2, 0), (2, 1), (3, 1), (3, 2),
+                (3, 3)]
+        regions = puzzle.find_regions(path, end)
+        assert len(regions) == 3
+        assert {(0, 0)} in regions
+        assert {(2, 0)} in regions
+        assert {(1, 0), (0, 1), (1, 1), (2, 1),
+                (0, 2), (1, 2), (2, 2)} in regions
+
+        # Four separate regions on a completed path
+        path = [(0, 0), (0, 1), (1, 1), (1, 0), (2, 0), (2, 1), (3, 1), (3, 2),
+                (2, 2), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3)]
+        regions = puzzle.find_regions(path, end)
+        assert len(regions) == 4
+        assert {(0, 0)} in regions
+        assert {(2, 0)} in regions
+        assert {(1, 0), (0, 1), (1, 1), (2, 1)} in regions
+        assert {(0, 2), (1, 2), (2, 2)} in regions
 
     def test_solves_unconstrained_puzzle(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        puzzle.ends.add((3, 3))
 
         path = puzzle.solve()
         assert path is not None
         assert path[0] == (0, 0)
-        assert path[-1] == (3, 4)
+        assert path[-1] == (3, 3)
 
     def test_solves_triangle_puzzle(self):
         puzzle = Puzzle(4, 4)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((4, 5))
+        puzzle.ends.add((4, 4))
         puzzle.triangles.update({
             (0, 0): 1,
             (1, 0): 1,
@@ -155,12 +221,12 @@ class TestPuzzle(unittest.TestCase):
         path = puzzle.solve()
         assert path is not None
         assert path[0] == (0, 0)
-        assert path[-1] == (4, 5)
+        assert path[-1] == (4, 4)
 
     def test_solves_triangle_puzzle_with_breaks(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
-        puzzle.ends.add((3, 4))
+        puzzle.ends.add((3, 3))
         puzzle.triangles.update({(1, 1): 1})
         puzzle.add_breaks((
             {(0, 0), (1, 0)},
@@ -175,4 +241,35 @@ class TestPuzzle(unittest.TestCase):
         path = puzzle.solve()
         assert path is not None
         assert path == ((0, 0), (0, 1), (1, 1), (1, 2), (1, 3), (2, 3), (2, 2),
-                        (3, 2), (3, 3), (3, 4))
+                        (3, 2), (3, 3))
+
+    def test_solves_segregators(self):
+        puzzle = Puzzle(2, 2)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((2, 2))
+        puzzle.segregators.update({
+            (0, 0): 'black',
+            (1, 0): 'white',
+            (0, 1): 'black',
+            (1, 1): 'black',
+            })
+        path = puzzle.solve()
+        assert path == ((0, 0), (1, 0), (1, 1), (2, 1), (2, 2))
+
+        puzzle = Puzzle(3, 3)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((0, 1))
+        puzzle.segregators.update({
+            (0, 0): 'white',
+            (1, 0): 'white',
+            (2, 0): 'white',
+            (0, 1): 'black',
+            (1, 1): 'white',
+            (2, 1): 'black',
+            (0, 2): 'black',
+            (1, 2): 'black',
+            (2, 2): 'black',
+            })
+        path = puzzle.solve()
+        assert path == ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (2, 1), (2, 2),
+                        (1, 2), (1, 1), (0, 1))
