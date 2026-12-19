@@ -1,3 +1,4 @@
+from collections import Counter
 from operator import add
 
 from witness_solver.util import PriorityQueue
@@ -48,6 +49,7 @@ class Puzzle:
         self.triangles = dict()
         self.segregators = dict()
         self.hexagons = set()
+        self.stars = dict()
         self.breaks = set()
 
     def find_regions(self, path, end):
@@ -106,6 +108,18 @@ class Puzzle:
         Return False if the region violates any of the puzzle rules, True
         otherwise.
         """
+        segregators = [v for k, v in self.segregators.items() if k in region]
+        if len(set(segregators)) > 1:
+            return False
+
+        if self.stars:
+            colours = [v for k, v in self.stars.items() if k in region]
+            if colours:
+                counter = Counter(colours)
+                counter.update(segregators)
+                for colour, count in counter.items():
+                    if count != 2:
+                        return False
         return True
 
     def is_path_valid(self, path, end):
@@ -151,12 +165,9 @@ class Puzzle:
                 return False
 
         regions = self.find_regions(path, end)
-        if regions and self.segregators:
-            for region in regions:
-                colours = {v for k, v in self.segregators.items()
-                           if k in region}
-                if len(colours) > 1:
-                    return False
+        for region in regions:
+            if not self.is_region_valid(region):
+                return False
 
         if is_complete and self.hexagons:
             # Hexagons can be located either on intersections, or along line

@@ -1,7 +1,7 @@
 import unittest
 
 from witness_solver.puzzle import (
-        Puzzle, get_border, get_border_segments, get_path_segments)
+        Puzzle, get_border, get_border_segments)
 
 
 class TestUtilities(unittest.TestCase):
@@ -194,6 +194,22 @@ class TestPuzzle(unittest.TestCase):
         assert {(1, 0), (0, 1), (1, 1), (2, 1)} in regions
         assert {(0, 2), (1, 2), (2, 2)} in regions
 
+    def test_is_region_valid_allows_stars_with_segregators(self):
+        puzzle = Puzzle(2, 2)
+        puzzle.starts.add((1, 0))
+        puzzle.ends.add((1, 2))
+        puzzle.stars.update({
+            (1, 0): 'white',
+            })
+        puzzle.segregators.update({
+            (0, 1): 'white',
+            (1, 1): 'black',
+            })
+        region1 = {(0, 0), (1, 0), (0, 1)}
+        region2 = {(1, 1)}
+        assert puzzle.is_region_valid(region1) is True
+        assert puzzle.is_region_valid(region2) is True
+
     def test_solves_unconstrained_puzzle(self):
         puzzle = Puzzle(3, 3)
         puzzle.starts.add((0, 0))
@@ -294,3 +310,42 @@ class TestPuzzle(unittest.TestCase):
         assert path is not None
         assert path == ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (2, 1), (2, 2),
                         (1, 2), (1, 3), (2, 3), (3, 3))
+
+    def test_solves_stars(self):
+        puzzle = Puzzle(3, 4)
+        puzzle.starts.add((0, 2))
+        puzzle.ends.add((3, 2))
+        puzzle.stars.update({
+            (0, 0): 'orange',
+            (1, 0): 'orange',
+            (2, 0): 'green',
+            (0, 1): 'orange',
+            (1, 1): 'orange',
+            (2, 1): 'green',
+            (0, 2): 'orange',
+            (1, 2): 'pink',
+            (2, 2): 'pink',
+            (0, 3): 'orange',
+            (1, 3): 'pink',
+            (2, 3): 'pink',
+            })
+        path = puzzle.solve()
+        assert path is not None
+        assert path == ((0, 2), (1, 2), (1, 3), (1, 4), (2, 4), (2, 3), (2, 2),
+                        (2, 1), (1, 1), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0),
+                        (3, 1), (3, 2))
+
+    def test_solves_stars_with_segregators(self):
+        puzzle = Puzzle(2, 2)
+        puzzle.starts.add((1, 0))
+        puzzle.ends.add((1, 2))
+        puzzle.stars.update({
+            (1, 0): 'white',
+            })
+        puzzle.segregators.update({
+            (0, 1): 'white',
+            (1, 1): 'black',
+            })
+        path = puzzle.solve()
+        assert path is not None
+        assert path == ((1, 0), (2, 0), (2, 1), (1, 1), (1, 2))
