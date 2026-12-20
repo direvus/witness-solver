@@ -1,4 +1,9 @@
 import heapq
+from operator import add
+
+
+def apply_vector(p, v):
+    return tuple(map(add, p, v))
 
 
 class PriorityQueue:

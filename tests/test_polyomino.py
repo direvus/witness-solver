@@ -1,0 +1,83 @@
+import unittest
+
+from witness_solver.polyomino import Polyomino, region_fits_polyominoes
+
+
+class TestPolyomino(unittest.TestCase):
+    def test_init(self):
+        poly = Polyomino(((0, 0),))
+        assert len(poly) == 1
+        assert bool(poly) is True
+
+    def test_fits_single(self):
+        poly = Polyomino(((0, 0),))
+        region = {(1, 1), (2, 1), (2, 2)}
+        fits = poly.get_region_fits(region)
+
+        assert len(fits) == 3
+        assert fits == {
+                frozenset({(1, 1)}),
+                frozenset({(2, 1)}),
+                frozenset({(2, 2)}),
+                }
+
+    def test_fits_double(self):
+        poly = Polyomino(((0, 0), (1, 0)))
+        region = {(1, 1), (2, 1), (2, 2)}
+        fits = poly.get_region_fits(region)
+
+        assert len(fits) == 1
+        assert fits == {
+                frozenset({(1, 1), (2, 1)}),
+                }
+
+        region = {(3, 3)}
+        fits = poly.get_region_fits(region)
+        assert len(fits) == 0
+
+    def test_fits_quad(self):
+        # O..
+        # OOO
+        poly = Polyomino(((0, 0), (1, 0), (2, 0), (1, 0)))
+        region = {(1, 1), (2, 1), (2, 2)}
+        fits = poly.get_region_fits(region)
+
+        assert len(fits) == 0
+
+        region = {(3, 3), (3, 2), (4, 2), (5, 2), (4, 3)}
+        fits = poly.get_region_fits(region)
+        assert len(fits) == 1
+
+    def test_region_fits_polyominoes(self):
+        # Returns True for no polys.
+        region = set()
+        polys = []
+        assert region_fits_polyominoes(region, polys) is True
+
+        # Region is larger than polys.
+        region = {(0, 0), (1, 0)}
+        polys = [Polyomino(((0, 0),))]
+        assert region_fits_polyominoes(region, polys) is False
+
+        region = {(0, 0), (1, 0), (0, 1), (1, 1)}
+        polys = [Polyomino(((0, 0),)), Polyomino(((0, 0), (1, 0)))]
+        assert region_fits_polyominoes(region, polys) is False
+
+        # Polys are larger than region.
+        region = {(0, 0), (1, 0)}
+        polys = [Polyomino(((0, 0),)), Polyomino(((0, 0), (1, 0)))]
+        assert region_fits_polyominoes(region, polys) is False
+
+        # Region correctly sized but polys cannot fit
+        region = {(0, 0), (0, 1), (0, 2)}
+        polys = [Polyomino(((0, 0),)), Polyomino(((0, 0), (1, 0)))]
+        assert region_fits_polyominoes(region, polys) is False
+
+        # Fit is possible
+        region = {(1, 1)}
+        polys = [Polyomino(((0, 0),))]
+        assert region_fits_polyominoes(region, polys) is True
+
+        region = {(0, 0), (1, 0), (1, 1)}
+        polys = [Polyomino(((0, 0),)), Polyomino(((0, 0), (1, 0)))]
+        assert region_fits_polyominoes(region, polys) is True

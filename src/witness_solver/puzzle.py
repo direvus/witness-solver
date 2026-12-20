@@ -1,7 +1,7 @@
 from collections import Counter
-from operator import add
 
-from witness_solver.util import PriorityQueue
+from witness_solver.util import apply_vector, PriorityQueue
+from witness_solver.polyomino import Polyomino
 
 
 VECTORS = {
@@ -20,10 +20,6 @@ BORDERS = {
 
 def get_distance(a, b):
     return sum(abs(b[i] - a[i]) for i in range(len(a)))
-
-
-def apply_vector(p, v):
-    return tuple(map(add, p, v))
 
 
 def get_path_segments(path):
@@ -50,6 +46,7 @@ class Puzzle:
         self.segregators = dict()
         self.hexagons = set()
         self.stars = dict()
+        self.polyominoes = dict()
         self.breaks = set()
 
     def find_regions(self, path, end):
@@ -109,17 +106,26 @@ class Puzzle:
         otherwise.
         """
         segregators = [v for k, v in self.segregators.items() if k in region]
+        # If the region has segregators, it may not have more than one colour
+        # of them.
         if len(set(segregators)) > 1:
             return False
 
+        # For every star in the region, the region must contain exactly two
+        # symbols of that star's colour.
         if self.stars:
             colours = [v for k, v in self.stars.items() if k in region]
-            if colours:
-                counter = Counter(colours)
-                counter.update(segregators)
-                for colour, count in counter.items():
-                    if count != 2:
-                        return False
+            counter = Counter(colours)
+            counter.update(segregators)
+            for colour in colours:
+                if counter[colour] != 2:
+                    return False
+
+        # The region must exactly fit all of the polyominoes in the region
+        polys = [v for k, v in self.polyominoes if k in region]
+        if polys and not region_fits_polyominoes(region, polys):
+            return False
+
         return True
 
     def is_path_valid(self, path, end):
