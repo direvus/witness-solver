@@ -2,6 +2,7 @@ import unittest
 
 from witness_solver.puzzle import (
         Puzzle, get_border, get_border_segments)
+from witness_solver.polyomino import Polyomino
 
 
 class TestUtilities(unittest.TestCase):
@@ -209,6 +210,20 @@ class TestPuzzle(unittest.TestCase):
         region2 = {(1, 1)}
         assert puzzle.is_region_valid(region1) is True
         assert puzzle.is_region_valid(region2) is True
+
+    def test_is_region_valid_checks_polyominoes(self):
+        puzzle = Puzzle(3, 3)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((3, 3))
+        puzzle.polyominoes.update({
+            (1, 0): Polyomino(((0, 0), (1, 1))),
+            (2, 0): Polyomino(((0, 0), (-1, 1))),
+            })
+        region = {(1, 0), (2, 0), (1, 1), (2, 1)}
+        assert puzzle.is_region_valid(region) is True
+
+        region = {(0, 0), (1, 0), (0, 1), (1, 1)}
+        assert puzzle.is_region_valid(region) is False
 
     def test_solves_unconstrained_puzzle(self):
         puzzle = Puzzle(3, 3)

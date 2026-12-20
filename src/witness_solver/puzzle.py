@@ -1,7 +1,7 @@
 from collections import Counter
 
 from witness_solver.util import apply_vector, PriorityQueue
-from witness_solver.polyomino import Polyomino
+from witness_solver.polyomino import region_fits_polyominoes
 
 
 VECTORS = {
@@ -122,7 +122,7 @@ class Puzzle:
                     return False
 
         # The region must exactly fit all of the polyominoes in the region
-        polys = [v for k, v in self.polyominoes if k in region]
+        polys = [v for k, v in self.polyominoes.items() if k in region]
         if polys and not region_fits_polyominoes(region, polys):
             return False
 

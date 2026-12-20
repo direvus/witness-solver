@@ -81,3 +81,17 @@ class TestPolyomino(unittest.TestCase):
         region = {(0, 0), (1, 0), (1, 1)}
         polys = [Polyomino(((0, 0),)), Polyomino(((0, 0), (1, 0)))]
         assert region_fits_polyominoes(region, polys) is True
+
+    def test_get_region_fits(self):
+        region = {(1, 0), (2, 0), (1, 1), (2, 1)}
+        poly = Polyomino(((0, 0), (1, 1)))
+        fits = poly.get_region_fits(region)
+        assert len(fits) == 1
+
+    def test_region_fits_noncontinguous_polyominoes(self):
+        region = {(1, 0), (2, 0), (1, 1), (2, 1)}
+        polys = [
+                Polyomino(((0, 0), (1, 1))),
+                Polyomino(((0, 0), (-1, 1))),
+                ]
+        assert region_fits_polyominoes(region, polys) is True

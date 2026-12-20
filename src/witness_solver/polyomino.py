@@ -6,6 +6,9 @@ class Polyomino:
         self.cells = set()
         if cells:
             self.cells |= set(cells)
+            if (0, 0) not in self.cells:
+                raise ValueError(
+                        "Polyomino must contain an origin cell `(0, 0)`")
 
     def __len__(self):
         return len(self.cells)
