@@ -1,6 +1,19 @@
 from witness_solver.util import apply_vector
 
 
+def rotate(cells: set) -> set:
+    """Return `cells` rotated 90 degrees clockwise.
+
+    The rotation uses the (0, 0) cell as the pivot point -- the (0, 0) cell
+    itself doesn't change, and all the other cells rotate around it.
+    """
+    return {(y, -x) for x, y in cells}
+
+
+def shift(cells: set, vector: tuple) -> set:
+    return {apply_vector(x, vector) for x in cells}
+
+
 class Polyomino:
     def __init__(self, cells=None):
         self.cells = set()
@@ -17,7 +30,7 @@ class Polyomino:
         return len(self.cells) > 0
 
     def get_relative_cells(self, position):
-        return {apply_vector(position, x) for x in self.cells}
+        return shift(self.cells, position)
 
     def get_region_fits(self, region):
         """Return all the ways this polyomino can fit into `region`.
@@ -35,6 +48,40 @@ class Polyomino:
             cells = self.get_relative_cells(position)
             if cells.issubset(region):
                 result.add(frozenset(cells))
+        return result
+
+
+class RotatingPolyomino(Polyomino):
+    def get_rotated_cells(self):
+        """Return this polyomino's cells rotated 90 degrees clockwise.
+
+        The rotation uses the (0, 0) cell as the pivot point -- the (0, 0) cell
+        itself doesn't change, and all the other cells rotate around it.
+        """
+        return rotate(self.cells)
+
+    def iter_rotations(self):
+        """Yield all possible rotations of this polyomino.
+
+        The first result is this polyomino's cells without rotation. The second
+        is rotated 90 degrees clockwise, the third 180 degrees, and the fourth
+        270 degrees.
+        """
+        cells = self.cells
+        yield cells
+        for _ in range(3):
+            cells = rotate(cells)
+            yield cells
+
+    def get_region_fits(self, region):
+        result = set()
+        if len(region) < len(self):
+            return result
+        for position in region:
+            for cells in self.iter_rotations():
+                cells = shift(cells, position)
+                if cells.issubset(region):
+                    result.add(frozenset(cells))
         return result
 
 
