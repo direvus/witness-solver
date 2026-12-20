@@ -2,7 +2,7 @@ import unittest
 
 from witness_solver.puzzle import (
         Puzzle, get_border, get_border_segments)
-from witness_solver.polyomino import Polyomino
+from witness_solver.polyomino import Polyomino, RotatingPolyomino
 
 
 class TestUtilities(unittest.TestCase):
@@ -364,3 +364,19 @@ class TestPuzzle(unittest.TestCase):
         path = puzzle.solve()
         assert path is not None
         assert path == ((1, 0), (2, 0), (2, 1), (1, 1), (1, 2))
+
+    def test_solves_rotating_polyominoes(self):
+        puzzle = Puzzle(4, 4)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((4, 4))
+        puzzle.add_breaks((
+            {(2, 1), (3, 1)},
+            {(1, 2), (2, 2)},
+            ))
+        puzzle.polyominoes.update({
+            (0, 3): RotatingPolyomino({(0, 0), (0, 1), (0, 2), (1, 2)}),
+            (1, 3): RotatingPolyomino({(0, 0), (0, 1), (0, 2), (1, 2)}),
+            })
+        path = puzzle.solve()
+        assert path == ((0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (2, 4),
+                        (3, 4), (4, 4))
