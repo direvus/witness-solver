@@ -47,10 +47,11 @@ def build_path(directions, start=(0, 0)):
             for _ in range(int(char) - 1):
                 pos = apply_vector(pos, vector)
                 path.append(pos)
-        else:
+        elif char in VECTORS:
             vector = VECTORS[char]
             pos = apply_vector(pos, vector)
             path.append(pos)
+    return tuple(path)
 
 
 def get_path_directions(path):

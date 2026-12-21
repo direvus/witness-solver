@@ -1,7 +1,8 @@
 import unittest
 
 from witness_solver.puzzle import (
-        Puzzle, get_border, get_border_segments, get_path_directions)
+        Puzzle, build_path, get_border, get_border_segments,
+        get_path_directions)
 from witness_solver.polyomino import Polyomino, RotatingPolyomino
 
 
@@ -20,6 +21,22 @@ class TestUtilities(unittest.TestCase):
         assert frozenset({(0, 0), (1, 0)}) in segments
         assert frozenset({(1, 0), (1, 1)}) in segments
         assert frozenset({(0, 1), (1, 1)}) in segments
+
+    def test_get_path_directions(self):
+        path = ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3),
+                (1, 3), (1, 2), (2, 2), (2, 1), (1, 1), (0, 1), (0, 2), (0, 3),
+                (0, 4), (1, 4), (2, 4), (3, 4), (4, 4))
+        dirs = get_path_directions(path)
+        expect = "E3,N3,W2,S,E,S,W2,N3,E4"
+        assert dirs == expect
+
+    def test_build_path(self):
+        path = build_path("E3,N3,W2,S,E,S,W2,N3,E4")
+        expect = (
+                (0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3),
+                (1, 3), (1, 2), (2, 2), (2, 1), (1, 1), (0, 1), (0, 2), (0, 3),
+                (0, 4), (1, 4), (2, 4), (3, 4), (4, 4))
+        assert path == expect
 
 
 class TestPuzzle(unittest.TestCase):
