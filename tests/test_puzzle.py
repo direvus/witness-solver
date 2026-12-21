@@ -1,7 +1,7 @@
 import unittest
 
 from witness_solver.puzzle import (
-        Puzzle, get_border, get_border_segments)
+        Puzzle, get_border, get_border_segments, get_path_directions)
 from witness_solver.polyomino import Polyomino, RotatingPolyomino
 
 
@@ -380,3 +380,19 @@ class TestPuzzle(unittest.TestCase):
         path = puzzle.solve()
         assert path == ((0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (2, 4),
                         (3, 4), (4, 4))
+
+    def test_solves_symmetry_with_breaks(self):
+        puzzle = Puzzle.create_from_json({
+            "size": [3, 3],
+            "starts": [[0, 0], [3, 3]],
+            "ends": [[1, 0], [2, 3]],
+            "breaks": [
+                [0, 1, 1, 1],
+                [2, 0, 3, 0],
+                [2, 1, 2, 2],
+                [2, 3, 3, 3],
+                ]
+            })
+        path = puzzle.solve_start((0, 0))
+        assert path is not None
+        assert get_path_directions(path) in {'N2,E2,N', 'N2,E,N,E'}

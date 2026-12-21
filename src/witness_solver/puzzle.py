@@ -1,4 +1,5 @@
 from collections import Counter
+from operator import sub
 
 from witness_solver.util import apply_vector, PriorityQueue
 from witness_solver.polyomino import region_fits_polyominoes
@@ -10,6 +11,7 @@ VECTORS = {
         'S': (0, -1),
         'W': (-1, 0),
         }
+DIRECTIONS = {v: k for k, v in VECTORS.items()}
 BORDERS = {
         'N': frozenset({(0, 1), (1, 1)}),
         'E': frozenset({(1, 0), (1, 1)}),
@@ -32,6 +34,48 @@ def get_path_segments(path):
             for i in range(1, len(path)))
 
 
+def build_path(directions, start=(0, 0)):
+    vector = None
+    path = [start]
+    pos = start
+    for char in directions:
+        if char.isdigit():
+            if vector is None:
+                raise ValidationError(
+                        f"Invalid number {char} found before any direction"
+                        f"in path sequence {directions}.")
+            for _ in range(int(char) - 1):
+                pos = apply_vector(pos, vector)
+                path.append(pos)
+        else:
+            vector = VECTORS[char]
+            pos = apply_vector(pos, vector)
+            path.append(pos)
+
+
+def get_path_directions(path):
+    directions = []
+    count = 0
+    prev_direction = None
+    for i in range(1, len(path)):
+        prev = path[i - 1]
+        curr = path[i]
+        vector = tuple(map(sub, curr, prev))
+        direction = DIRECTIONS[vector]
+        if prev_direction is None or direction == prev_direction:
+            prev_direction = direction
+            count += 1
+        else:
+            label = f"{prev_direction}{count if count > 1 else ''}"
+            directions.append(label)
+            prev_direction = direction
+            count = 1
+    if prev_direction is not None:
+        label = f"{prev_direction}{count if count > 1 else ''}"
+        directions.append(label)
+    return ','.join(directions)
+
+
 def get_border_segments(cell):
     return {get_border(cell, v) for v in BORDERS.values()}
 
@@ -52,6 +96,39 @@ class Puzzle:
         self.stars = dict()
         self.polyominoes = dict()
         self.breaks = set()
+        self.symmetry = None
+        self.symmetry_checked = False
+
+    def detect_symmetry(self):
+        """Infer from start and end locations if this puzzle is symmetrical.
+
+        Puzzles can have symmetrical paths horizontally, vertically, or both.
+        If the puzzle has exactly two start points, and exactly two end points,
+        and those points match in one of the three possible symmetry
+        configurations, then we set that configuration on the object.
+        """
+        self.symmetry = None
+        if len(self.starts) != 2 or len(self.ends) != 2:
+            self.symmetry_checked = True
+            return
+
+        start1, start2 = self.starts
+        end1, end2 = self.ends
+
+        if (
+                start1 == self.reflect_horizontal(start2) and
+                end1 == self.reflect_horizontal(end2)):
+            self.symmetry = self.reflect_horizontal
+        elif (
+                start1 == self.reflect_vertical(start2) and
+                end1 == self.reflect_vertical(end2)):
+            self.symmetry = self.reflect_vertical
+        elif (
+                start1 == self.reflect_both(start2) and
+                end1 == self.reflect_both(end2)):
+            self.symmetry = self.reflect_both
+
+        self.symmetry_checked = True
 
     @classmethod
     def create_from_json(cls, data):
@@ -268,6 +345,18 @@ class Puzzle:
                 return False
         return True
 
+    def reflect_vertical(self, point):
+        x, y = point
+        return (x, self.height - y)
+
+    def reflect_horizontal(self, point):
+        x, y = point
+        return (self.width - x, y)
+
+    def reflect_both(self, point):
+        x, y = point
+        return (self.width - x, self.height - y)
+
     def add_breaks(self, breaks):
         for segment in breaks:
             self.breaks.add(frozenset(segment))
@@ -279,6 +368,9 @@ class Puzzle:
             return result
 
         visited = set(path)
+        if self.symmetry:
+            visited |= {self.symmetry(x) for x in path}
+
         for v in VECTORS.values():
             n = apply_vector(last, v)
             if not self.is_position_valid(n):
@@ -292,6 +384,14 @@ class Puzzle:
             if segment in self.breaks:
                 continue
 
+            if self.symmetry:
+                reflected_segment = frozenset({
+                    self.symmetry(last),
+                    self.symmetry(n),
+                    })
+                if reflected_segment in self.breaks:
+                    continue
+
             candidate = tuple((*path, n))
             if self.is_path_valid(candidate, end):
                 result.add(n)
@@ -299,6 +399,9 @@ class Puzzle:
 
     def solve_path(self, start, end):
         """Attempt to find a valid path from `start` to `end`."""
+        if not self.symmetry_checked:
+            self.detect_symmetry()
+
         queue = PriorityQueue()
         path = (start,)
         queue.set_priority(path, get_distance(start, end))

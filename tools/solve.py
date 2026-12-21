@@ -4,7 +4,7 @@ import json
 import logging
 import sys
 
-from witness_solver.puzzle import Puzzle
+from witness_solver.puzzle import Puzzle, get_path_directions
 
 
 def main(args):
@@ -15,7 +15,11 @@ def main(args):
             data = json.load(stream)
     puzzle = Puzzle.create_from_json(data)
     path = puzzle.solve()
-    print(path)
+    if path is None:
+        logging.info("No solution found!")
+        return 1
+    print(path[0])
+    print(get_path_directions(path))
     return 0
 
 
@@ -29,5 +33,5 @@ if __name__ == '__main__':
         exitcode = main(args)
     except Exception as e:
         logging.error(e)
-        exitcode = 1
+        exitcode = 2
     sys.exit(exitcode)
