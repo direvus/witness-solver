@@ -18,6 +18,10 @@ BORDERS = {
         }
 
 
+class ValidationError(ValueError):
+    pass
+
+
 def get_distance(a, b):
     return sum(abs(b[i] - a[i]) for i in range(len(a)))
 
@@ -44,10 +48,91 @@ class Puzzle:
         self.ends = set()
         self.triangles = dict()
         self.segregators = dict()
-        self.hexagons = set()
+        self.hexagons = dict()
         self.stars = dict()
         self.polyominoes = dict()
         self.breaks = set()
+
+    @classmethod
+    def create_from_json(cls, data):
+        size = data.get('size', None)
+        if not size or len(size) != 2:
+            raise ValidationError(
+                    "Invalid 'size' attribute. Expected a list "
+                    f"of two integers, got `{size}`.")
+        width, height = map(int, size)
+        puzzle = cls(width, height)
+
+        starts = data.get('starts', None)
+        if not isinstance(starts, list) or len(starts) < 1:
+            raise ValidationError(
+                    "Invalid 'starts' attribute. Expected a list "
+                    f"of at least one point, got `{starts}`.")
+        for p in starts:
+            if not isinstance(p, list) or len(p) != 2:
+                raise ValidationError(
+                        "Invalid start point. Expected a list "
+                        f"of two integers, got `{p}`.")
+            puzzle.starts.add(tuple(map(int, p)))
+
+        ends = data.get('ends', None)
+        if not isinstance(ends, list) or len(ends) < 1:
+            raise ValidationError(
+                    "Invalid 'ends' attribute. Expected a list "
+                    f"of at least one point, got `{ends}`.")
+        for p in ends:
+            if not isinstance(p, list) or len(p) != 2:
+                raise ValidationError(
+                        "Invalid end point. Expected a list "
+                        f"of two integers, got `{p}`.")
+            puzzle.ends.add(tuple(map(int, p)))
+
+        for item in data.get('breaks', []):
+            if not isinstance(item, list) or len(item) != 4:
+                raise ValidationError(
+                        "Invalid break specification. Expected a list "
+                        f"of four integers, got `{item}`.")
+            x1, y1, x2, y2 = map(int, item)
+            puzzle.breaks.add(frozenset({(x1, y1), (x2, y2)}))
+
+        for t in data.get('triangles', []):
+            if not isinstance(t, list) or len(t) != 3:
+                raise ValidationError(
+                        "Invalid triangle rule. Expected a list "
+                        f"of three integers, got `{t}`.")
+            x, y, c = map(int, t)
+            puzzle.triangles[(x, y)] = c
+
+        for item in data.get('segregators', []):
+            if not isinstance(item, list) or len(item) != 3:
+                raise ValidationError(
+                        "Invalid segregator rule. Expected a list "
+                        f"of two integers and a string, got `{item}`.")
+            x, y = map(int, item[:2])
+            puzzle.segregators[(x, y)] = item[2]
+
+        for item in data.get('stars', []):
+            if not isinstance(item, list) or len(item) != 3:
+                raise ValidationError(
+                        "Invalid star rule. Expected a list "
+                        f"of two integers and a string, got `{item}`.")
+            x, y = map(int, item[:2])
+            puzzle.stars[(x, y)] = item[2]
+
+        for item in data.get('hexagons', []):
+            if not isinstance(item, list) or len(item) not in {3, 5}:
+                raise ValidationError(
+                        "Invalid hexagon rule. Expected a list of "
+                        f"two or four integers and a string, got `{item}`.")
+            if len(item) == 5:
+                a = tuple(map(int, item[:2]))
+                b = tuple(map(int, item[2:4]))
+                location = frozenset({a, b})
+            else:
+                location = tuple(map(int, item[:-1]))
+            colour = item[-1]
+            puzzle.hexagons[location] = colour
+        return puzzle
 
     def find_regions(self, path, end):
         """Group cells into regions separated by `path`.
@@ -178,7 +263,7 @@ class Puzzle:
         if is_complete and self.hexagons:
             # Hexagons can be located either on intersections, or along line
             # segments.
-            unfilled = self.hexagons - (set(path) | segment_set)
+            unfilled = set(self.hexagons.keys()) - set(path) - segment_set
             if unfilled:
                 return False
         return True
