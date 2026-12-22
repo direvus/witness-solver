@@ -178,6 +178,10 @@ class Puzzle:
                         "Invalid triangle rule. Expected a list "
                         f"of three integers, got `{t}`.")
             x, y, c = map(int, t)
+            if c < 1 or c > 3:
+                raise ValidationError(
+                        "Invalid triangle rule. Count must be 1, 2 or 3, got "
+                        f"`{c}`")
             puzzle.triangles[(x, y)] = c
 
         for item in data.get('segregators', []):
