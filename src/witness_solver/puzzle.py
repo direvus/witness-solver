@@ -2,7 +2,7 @@ from collections import Counter
 from operator import sub
 
 from witness_solver.util import apply_vector, PriorityQueue
-from witness_solver.polyomino import region_fits_polyominoes
+from witness_solver.polyomino import Polyomino, region_fits_polyominoes
 
 
 VECTORS = {
@@ -211,6 +211,21 @@ class Puzzle:
                 location = tuple(map(int, item[:-1]))
             colour = item[-1]
             puzzle.hexagons[location] = colour
+
+        for item in data.get('polyominoes', []):
+            if (
+                    not isinstance(item, list) or
+                    len(item) < 4 or len(item) % 2 != 0):
+                raise ValidationError(
+                        "Invalid polyomino rule. Expected an even-length list "
+                        f"of at least four integers, got `{item}`.")
+            ints = tuple(map(int, item))
+            location = ints[:2]
+            ints = ints[2:]
+
+            points = {(ints[i - 1], ints[i]) for i in range(1, len(ints), 2)}
+            poly = Polyomino(points)
+            puzzle.polyominoes[location] = poly
         return puzzle
 
     def find_regions(self, path, end):
