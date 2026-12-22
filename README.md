@@ -28,6 +28,78 @@ python3 -m venv .venv
 pip install -e .
 ```
 
+## Usage
+
+Run the `tools/solve.py` program with a puzzle specified using the JSON format,
+either supplied to the program on STDIN, or as a file with the
+`-f/--input-file` argument.
+
+```bash
+tools/solve.py -f my-puzzle.json
+
+(0, 0)
+E3,N2,W,N,E
+```
+
+If the solver is successful, it will exit with a return code of `0`, and write
+on STDOUT the starting point of the solution on the first line, and the
+solution path on the second line.
+
+## Coordinate system
+
+All coordinates use a Cartesian system with the origin (0, 0) at the lower left
+corner of the puzzle.
+
+Coordinates are given as (x, y) pairs, where `x` is the horizontal distance
+between the coordinate and the origin, increasing to the right, and `y` is the
+vertical distance, increasing upwards.
+
+Grid cells and grid line intersections both have their own coordinates. So the
+origin corner itself is grid intersection (0, 0), and the space it touches is
+grid cell (0, 0).
+
+## JSON format
+
+The format for puzzles specified via JSON follows the following schema. This is
+an annotated snippet using YAML syntax, it is not valid JSON.
+
+```yaml
+{
+  # The only required entries are size, starts and ends.
+  "size": [4, 4],   # width x height
+  "starts": [0, 0], # puzzle has one start point at (0, 0)
+  "ends": [4, 4, 4, 0], # puzzle has two end points, at (4, 4) and (4, 0)
+
+  # All remaining entries are optional
+
+  # Breaks are line segments that are not traversable
+  "breaks": [
+    [1, 0, 1, 1]    # this means line segment (1, 0) -> (1, 1) is broken
+  ],
+
+  # This puzzle has a black segregator symbol at (2, 2) and a white one at
+  # (2, 3)
+  "segregators": [
+    [2, 2, "black"],
+    [2, 3, "white"]
+  ],
+
+  # This puzzle has a black star symbol at (0, 0)
+  "stars": [
+    [0, 0, "black"]
+  ],
+
+  # This puzzle has a triomino at (3, 3) with this shape:
+  #
+  # OO
+  # .O
+  #
+  "polyominoes": [
+    [3, 3, 0, 0, -1, 1, 0, 1]
+  ]
+}
+```
+
 ## License
 
 MIT
