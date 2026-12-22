@@ -143,28 +143,26 @@ class Puzzle:
         puzzle = cls(width, height)
 
         starts = data.get('starts', None)
-        if not isinstance(starts, list) or len(starts) < 1:
+        if (
+                not isinstance(starts, list) or
+                len(starts) < 2 or len(starts) % 2 != 0):
             raise ValidationError(
-                    "Invalid 'starts' attribute. Expected a list "
-                    f"of at least one point, got `{starts}`.")
-        for p in starts:
-            if not isinstance(p, list) or len(p) != 2:
-                raise ValidationError(
-                        "Invalid start point. Expected a list "
-                        f"of two integers, got `{p}`.")
-            puzzle.starts.add(tuple(map(int, p)))
+                    "Invalid 'starts' attribute. Expected an even-numbered "
+                    f"list of at least two integers, got `{starts}`.")
+        ints = tuple(map(int, starts))
+        points = {(ints[i - 1], ints[i]) for i in range(1, len(ints), 2)}
+        puzzle.starts = points
 
         ends = data.get('ends', None)
-        if not isinstance(ends, list) or len(ends) < 1:
+        if (
+                not isinstance(ends, list) or
+                len(ends) < 2 or len(ends) % 2 != 0):
             raise ValidationError(
-                    "Invalid 'ends' attribute. Expected a list "
-                    f"of at least one point, got `{ends}`.")
-        for p in ends:
-            if not isinstance(p, list) or len(p) != 2:
-                raise ValidationError(
-                        "Invalid end point. Expected a list "
-                        f"of two integers, got `{p}`.")
-            puzzle.ends.add(tuple(map(int, p)))
+                    "Invalid 'ends' attribute. Expected an even-numbered "
+                    f"list of at least two integers, got `{ends}`.")
+        ints = tuple(map(int, ends))
+        points = {(ints[i - 1], ints[i]) for i in range(1, len(ints), 2)}
+        puzzle.ends = points
 
         for item in data.get('breaks', []):
             if not isinstance(item, list) or len(item) != 4:

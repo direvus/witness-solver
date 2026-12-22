@@ -401,8 +401,8 @@ class TestPuzzle(unittest.TestCase):
     def test_solves_symmetry_with_breaks(self):
         puzzle = Puzzle.create_from_json({
             "size": [3, 3],
-            "starts": [[0, 0], [3, 3]],
-            "ends": [[1, 0], [2, 3]],
+            "starts": [0, 0, 3, 3],
+            "ends": [1, 0, 2, 3],
             "breaks": [
                 [0, 1, 1, 1],
                 [2, 0, 3, 0],
