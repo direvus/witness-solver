@@ -93,6 +93,7 @@ class Puzzle:
         self.ends = set()
         self.triangles = dict()
         self.segregators = dict()
+        self.negators = set()
         self.hexagons = dict()
         self.stars = dict()
         self.polyominoes = dict()
@@ -259,6 +260,15 @@ class Puzzle:
         x, y = cell
         return (x >= 0 and x < self.width and y >= 0 and y < self.height)
 
+    def has_region_rules(self) -> bool:
+        """Return whether this puzzle has any region-based rules.
+
+        If the puzzle has any polyomino, segregator, negator or star rules,
+        then return True, otherwise return False.
+        """
+        return (self.segregators or self.negators or self.polyominoes or
+                self.stars)
+
     def is_region_valid(self, region):
         """Check a closed region for validity.
 
@@ -333,10 +343,11 @@ class Puzzle:
             if count > required or is_complete and count != required:
                 return False
 
-        regions = self.find_regions(path, end)
-        for region in regions:
-            if not self.is_region_valid(region):
-                return False
+        if self.has_region_rules():
+            regions = self.find_regions(path, end)
+            for region in regions:
+                if not self.is_region_valid(region):
+                    return False
 
         if is_complete and self.hexagons:
             # Hexagons can be located either on intersections, or along line
