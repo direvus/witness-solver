@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import chain
 from operator import sub
 
 from witness_solver.util import apply_vector, PriorityQueue
@@ -85,6 +86,14 @@ def get_border(cell, vectors):
     return frozenset({apply_vector(cell, v) for v in vectors})
 
 
+def points_to_json(points) -> list[int]:
+    """Renders an iterable of points as a single flattened list.
+
+    The points are always emitted in sorted order.
+    """
+    return list(chain.from_iterable(sorted(points)))
+
+
 class Puzzle:
     def __init__(self, width: int, height: int):
         self.width = width
@@ -100,6 +109,7 @@ class Puzzle:
         self.breaks = set()
         self.symmetry = None
         self.symmetry_checked = False
+        self.wrap = False
 
     def detect_symmetry(self):
         """Infer from start and end locations if this puzzle is symmetrical.
@@ -228,7 +238,54 @@ class Puzzle:
             points = {(ints[i - 1], ints[i]) for i in range(1, len(ints), 2)}
             poly = Polyomino(points)
             puzzle.polyominoes[location] = poly
+
+        puzzle.wrap = bool(data.get('wrap', False))
         return puzzle
+
+    def to_json(self) -> dict:
+        """Output this puzzle in its JSON data representation."""
+        result = {
+                'size': [self.width, self.height],
+                'starts': list(chain.from_iterable(self.starts)),
+                'ends': list(chain.from_iterable(self.ends)),
+                }
+
+        if self.breaks:
+            breaks = [points_to_json(x) for x in self.breaks]
+            result['breaks'] = breaks
+
+        if self.triangles:
+            result['triangles'] = [
+                    [x, y, c] for (x, y), c in
+                    self.triangles.items()]
+
+        if self.segregators:
+            result['segregators'] = [
+                    [x, y, c] for (x, y), c in
+                    self.segregators.items()]
+
+        if self.stars:
+            result['stars'] = [
+                    [x, y, c] for (x, y), c in
+                    self.stars.items()]
+
+        if self.polyominoes:
+            result['polyominoes'] = [
+                    list(k) + points_to_json(v)
+                    for k, v in self.polyominoes.items()]
+
+        if self.hexagons:
+            result['hexagons'] = []
+            for location, colour in self.hexagons.items():
+                if isinstance(location, frozenset):
+                    item = [*points_to_json(location), colour]
+                else:
+                    item = [*location, colour]
+                result['hexagons'].append(item)
+
+        if self.wrap:
+            result['wrap'] = True
+        return result
 
     def find_regions(self, path, end):
         """Group cells into regions separated by `path`.

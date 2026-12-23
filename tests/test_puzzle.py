@@ -413,3 +413,137 @@ class TestPuzzle(unittest.TestCase):
         path = puzzle.solve_start((0, 0))
         assert path is not None
         assert get_path_directions(path) in {'N2,E2,N', 'N2,E,N,E'}
+
+    def test_to_json_basic(self):
+        puzzle = Puzzle(3, 4)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((3, 3))
+
+        # Required attributes only
+        data = puzzle.to_json()
+        expect = {
+                'size': [3, 4],
+                'starts': [0, 0],
+                'ends': [3, 3],
+                }
+        assert data == expect
+
+    def test_to_json_breaks_and_triangles(self):
+        puzzle = Puzzle(3, 4)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((3, 3))
+
+        puzzle.add_breaks((
+            {(0, 0), (1, 0)},
+            {(2, 3), (2, 4)},
+            ))
+
+        puzzle.triangles.update({
+            (1, 1): 2,
+            (2, 0): 1,
+            })
+
+        puzzle.triangles.update({
+            (1, 1): 2,
+            (2, 0): 1,
+            })
+        data = puzzle.to_json()
+        expect = {
+                'size': [3, 4],
+                'starts': [0, 0],
+                'ends': [3, 3],
+                'breaks': [
+                    [0, 0, 1, 0],
+                    [2, 3, 2, 4],
+                    ],
+                'triangles': [
+                    [1, 1, 2],
+                    [2, 0, 1],
+                    ],
+                }
+        assert data == expect
+
+    def test_to_json_segregators(self):
+        puzzle = Puzzle(4, 4)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((4, 4))
+
+        puzzle.segregators.update({
+            (0, 0): 'black',
+            (1, 0): 'black',
+            (0, 1): 'black',
+            (0, 2): 'yellow',
+            (0, 3): 'yellow',
+            (3, 3): 'white',
+            })
+
+        data = puzzle.to_json()
+        expect = {
+                'size': [4, 4],
+                'starts': [0, 0],
+                'ends': [4, 4],
+                'segregators': [
+                    [0, 0, 'black'],
+                    [1, 0, 'black'],
+                    [0, 1, 'black'],
+                    [0, 2, 'yellow'],
+                    [0, 3, 'yellow'],
+                    [3, 3, 'white'],
+                    ],
+                }
+        assert data == expect
+
+    def test_to_json_stars_and_polys(self):
+        puzzle = Puzzle(4, 4)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((4, 4))
+
+        puzzle.stars.update({
+            (0, 0): 'black',
+            (0, 3): 'black',
+            })
+
+        puzzle.polyominoes.update({
+            (2, 0): {(0, 0), (0, 1), (0, 2)},
+            (2, 1): {(0, 0), (0, 1), (-1, 1), (-1, 2)},
+            })
+
+        data = puzzle.to_json()
+        expect = {
+                'size': [4, 4],
+                'starts': [0, 0],
+                'ends': [4, 4],
+                'stars': [
+                    [0, 0, 'black'],
+                    [0, 3, 'black'],
+                    ],
+                'polyominoes': [
+                    [2, 0, 0, 0, 0, 1, 0, 2],
+                    [2, 1, -1, 1, -1, 2, 0, 0, 0, 1],
+                    ],
+                }
+        assert data == expect
+
+    def test_to_json_hexagons_and_wrap(self):
+        puzzle = Puzzle(4, 4)
+        puzzle.starts.add((0, 0))
+        puzzle.ends.add((0, 4))
+        puzzle.wrap = True
+
+        puzzle.hexagons.update({
+            frozenset({(1, 0), (2, 0)}): 'black',
+            (3, 3): 'black',
+            })
+
+        data = puzzle.to_json()
+        expect = {
+                'size': [4, 4],
+                'starts': [0, 0],
+                'ends': [0, 4],
+                'hexagons': [
+                    [1, 0, 2, 0, 'black'],
+                    [3, 3, 'black'],
+                    ],
+                'wrap': True,
+                }
+        assert data == expect

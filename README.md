@@ -67,7 +67,7 @@ an annotated snippet using YAML syntax, it is not valid JSON.
 ```yaml
 {
   # The only required entries are size, starts and ends.
-  "size": [4, 4],   # width x height
+  "size": [3, 4],   # puzzle is 3 cells wide and 4 high
   "starts": [0, 0], # puzzle has one start point at (0, 0)
   "ends": [4, 4, 4, 0], # puzzle has two end points, at (4, 4) and (4, 0)
 
