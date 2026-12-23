@@ -10,23 +10,18 @@ automatically.
 ## Requirements
 
 * Python 3.10 - 3.13
-* Standard library only -- no external packages required.
+* uv
+* No external Python packages required to run the solver, it is pure stdlib
+* For development, uses `pytest` and `flake8`
 
 ## Quick Start
 
-Clone the repository:
+Clone the repository and sync up with uv:
 
 ```bash
 git clone https://github.com/direvus/witness-solver.git
 cd witness-solver
-```
-
-Create a virtual environment and install the package:
-
-```
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
+uv sync
 ```
 
 ## Usage
@@ -36,7 +31,7 @@ either supplied to the program on STDIN, or as a file with the
 `-f/--input-file` argument.
 
 ```bash
-tools/solve.py -f my-puzzle.json
+uv run tools/solve.py -f my-puzzle.json
 
 (0, 0)
 E3,N2,W,N,E
@@ -52,8 +47,7 @@ All coordinates use a Cartesian system with the origin (0, 0) at the lower left
 corner of the puzzle.
 
 Coordinates are given as (x, y) pairs, where `x` is the horizontal distance
-between the coordinate and the origin, increasing to the right, and `y` is the
-vertical distance, increasing upwards.
+to the right of the origin, and `y` is the vertical distance above the origin.
 
 Grid cells and grid line intersections both have their own coordinates. So the
 origin corner itself is grid intersection (0, 0), and the space it touches is
